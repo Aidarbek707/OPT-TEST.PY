@@ -35,7 +35,7 @@ class AnswerOptionSerializer(serializers.ModelSerializer):
 
 
 class QuestionSerializer(serializers.ModelSerializer):
-    score = serializers.SerializerMethodField()  # эсептелген талаа
+    score = serializers.SerializerMethodField()
 
     class Meta:
         model = Question

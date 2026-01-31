@@ -1,10 +1,12 @@
 from django.shortcuts import render, redirect
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+from django.urls import reverse
 from .models import Student, Subject, Book, Question, Payment
 from .serializers import BookSerializer, StudentSerializer, SubjectSerializer, PaymentSerializer, QuestionSerializer
 from rest_framework import viewsets, serializers
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
 import random
 
 
@@ -61,14 +63,88 @@ def api_register(request):
         grade=request.data['grade'],
         password=request.data['password'],
     )
-    return Response({"message": "Катталды", "student_id": student.id})
+    return Response({
+        "message": "Катталды",
+        "student_id": student.id,
+        "virtual_currency": {
+            "code": "KGS",
+            "balance": float(student.balance)
+        }
+    })
+
 
 @api_view(['POST'])
 def api_payment(request):
-    student = Student.objects.get(id=request.data['student_id'])
+    """
+    Төлөм API: студент төлөгөндө баланс азайтылат.
+    Request: { "student_id": int, "amount": decimal }
+    Response: options блогу, виртуалдуу валюта, жаңы баланс
+    """
+    student_id = request.data.get('student_id')
+    amount = request.data.get('amount')
+
+    if not student_id:
+        return Response(
+            {"error": "student_id жиберилген жок"},
+            status=400
+        )
+
+    try:
+        amount = float(amount) if amount is not None else 5000
+    except (TypeError, ValueError):
+        amount = 5000
+
+    if amount <= 0:
+        return Response(
+            {"error": "Сумма оң сан болушу керек"},
+            status=400
+        )
+
+    student = get_object_or_404(Student, id=student_id)
+
+    # Баланс жетишсиздигин текшерүү
+    old_balance = float(student.balance)
+    if old_balance < amount:
+        return Response({
+            "status": "insufficient_balance",
+            "message": "Баланс жетишсиз",
+            "virtual_currency": {
+                "code": "KGS",
+                "name": "Кыргыз сому",
+                "balance_before": old_balance,
+                "amount_requested": amount,
+                "balance_after": old_balance
+            },
+            "options": {
+                "can_pay": False,
+                "suggested_action": "Балансты толуктаңыз"
+            }
+        }, status=400)
+
+    # Төлөмдү ишке ашыруу
+    new_balance = old_balance - amount
+    student.balance = new_balance
     student.paid = True
     student.save()
-    return Response({"message": "Оплата ийгиликтүү"})
+
+    Payment.objects.create(student=student, amount=amount)
+
+    return Response({
+        "status": "ok",
+        "message": "Төлөм ийгиликтүү өттү",
+        "virtual_currency": {
+            "code": "KGS",
+            "name": "Кыргыз сому",
+            "balance_before": old_balance,
+            "amount_paid": amount,
+            "balance_after": new_balance
+        },
+        "options": {
+            "can_pay": True,
+            "payment_confirmed": True
+        }
+    })
+
 
 @api_view(['GET'])
 def api_subjects(request):
@@ -80,10 +156,92 @@ def api_subjects(request):
 
 @api_view(['GET'])
 def api_questions(request, subject_id):
-    questions = Question.objects.filter(subject_id=subject_id).values(
-        'id', 'text', 'option_a', 'option_b', 'option_c', 'option_d'
-    )
-    return Response(questions)
+    """
+    Суроолорду кайтарат. Эски формат сакталган (option_a, option_b, ...) +
+    жаңы options блогу менен.
+    """
+    questions = Question.objects.filter(subject_id=subject_id)
+    result = []
+    for q in questions:
+        result.append({
+            "id": q.id,
+            "text": q.text,
+            # Эски формат — мурункудай иштеши үчүн
+            "option_a": q.option_a,
+            "option_b": q.option_b,
+            "option_c": q.option_c,
+            "option_d": q.option_d,
+            # Жаңы options блогу
+            "options": [
+                {"label": "A", "text": q.option_a},
+                {"label": "B", "text": q.option_b},
+                {"label": "C", "text": q.option_c},
+                {"label": "D", "text": q.option_d},
+            ]
+        })
+    return Response(result)
+
+
+@api_view(['POST'])
+def api_add_questions(request):
+    """
+    Суроолорду кошуу. Текст талаага мындай формат:
+    {
+      "subject_id": 1,
+      "questions": [
+        {
+          "text": "Суроо метни?",
+          "options": [
+            {"label": "A", "text": "А вариант"},
+            {"label": "B", "text": "Б вариант"},
+            {"label": "C", "text": "В вариант"},
+            {"label": "D", "text": "Г вариант"}
+          ],
+          "correct_answer": "A"
+        }
+      ]
+    }
+    Максимум 4 вариант.
+    """
+    subject_id = request.data.get('subject_id')
+    questions_data = request.data.get('questions', [])
+
+    if not subject_id:
+        return Response({"error": "subject_id керек"}, status=400)
+
+    subject = get_object_or_404(Subject, id=subject_id)
+    created = []
+
+    for q_data in questions_data:
+        text = q_data.get('text', '')
+        options = q_data.get('options', [])[:4]  # максимум 4 вариант
+        correct = str(q_data.get('correct_answer', 'A')).upper()[:1]
+
+        opt_a = opt_b = opt_c = opt_d = ''
+        for i, o in enumerate(options[:4]):
+            val = o.get('text', '') if isinstance(o, dict) else str(o)
+            if i == 0:
+                opt_a = val
+            elif i == 1:
+                opt_b = val
+            elif i == 2:
+                opt_c = val
+            elif i == 3:
+                opt_d = val
+
+        q = Question.objects.create(
+            subject=subject,
+            text=text,
+            option_a=opt_a or '-',
+            option_b=opt_b or '-',
+            option_c=opt_c or '-',
+            option_d=opt_d or '-',
+            correct_answer=correct if correct in 'ABCD' else 'A'
+        )
+        created.append(q.id)
+
+    return Response({"status": "ok", "created_ids": created})
+
 
 @api_view(['GET'])
 def api_result(request, student_id):
@@ -92,7 +250,27 @@ def api_result(request, student_id):
         "name": f"{student.last_name} {student.first_name}",
         "school": student.school,
         "grade": student.grade,
-        "score": student.score
+        "score": student.score,
+        "virtual_currency": {
+            "code": "KGS",
+            "balance": float(student.balance)
+        }
+    })
+
+
+@api_view(['GET'])
+def api_balance(request, student_id):
+    """
+    Студенттин виртуалдуу валюта балансын алуу.
+    """
+    student = get_object_or_404(Student, id=student_id)
+    return Response({
+        "student_id": student.id,
+        "virtual_currency": {
+            "code": "KGS",
+            "name": "Кыргыз сому",
+            "balance": float(student.balance)
+        }
     })
 
 class BookSerializer(serializers.ModelSerializer):
@@ -120,25 +298,46 @@ class StudentViewSet(viewsets.ModelViewSet):
     serializer_class = StudentSerializer
 
 # -------------------------------
+# API INDEX (список эндпойнттер + Управление вопросами)
+# -------------------------------
+def api_index(request):
+    """API бет — questions, управление вопросами ж.б."""
+    base = request.build_absolute_uri('/').rstrip('/')
+    return render(request, 'testapp/api_index.html', {'base_url': base})
+
+
+# -------------------------------
 # 1️⃣ REGISTER
 # -------------------------------
 def register(request):
     if request.method == 'POST':
-        username = request.POST.get('username')
-        first_name = request.POST.get('first_name')
-        last_name = request.POST.get('last_name')
-        phone = request.POST.get('phone')
+        username = request.POST.get('username', '').strip()
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        middle_name = request.POST.get('middle_name', '').strip()
+        phone = request.POST.get('phone', '').strip()
         birth_year = request.POST.get('birth_year')
-        school = request.POST.get('school')
-        grade = request.POST.get('grade')
-        password = request.POST.get('password')
+        school = request.POST.get('school', '').strip()
+        grade = request.POST.get('grade', '').strip()
+        password = request.POST.get('password', '')
+        oblast = request.POST.get('oblast', '').strip()
+        rayon = request.POST.get('rayon', '').strip()
+        ayyl = request.POST.get('ayyl', '').strip()
 
         student_id = request.session.get('student_id')
         if student_id:
             return redirect('payment')
 
+        if not username or not first_name or not last_name or not phone or not school or not grade or not password:
+            return render(request, 'testapp/register.html', {'error': 'Бардык талааларды толтуруңуз'})
+
         if Student.objects.filter(username=username).exists():
-            return HttpResponse("Ката: мындай колдонуучу буга чейин бар!")
+            return render(request, 'testapp/register.html', {'error': 'Ката: мындай колдонуучу буга чейин бар!'})
+
+        try:
+            birth_year = int(birth_year) if birth_year else 2000
+        except (TypeError, ValueError):
+            birth_year = 2000
 
         student = Student.objects.create(
             username=username,
@@ -149,6 +348,9 @@ def register(request):
             school=school,
             grade=grade,
             password=password,
+            oblast=oblast or '-',
+            rayon=rayon or '-',
+            ayyl=ayyl or '-',
             paid=False,
             score=0
         )
@@ -170,16 +372,50 @@ def payment(request):
     if not student:
         return redirect('register')
 
+    error = None
     if request.method == 'POST':
-        student.paid = True
-        student.save()
-        return redirect('subjects')
+        amount = request.POST.get('amount')
+        try:
+            amount = float(amount) if amount else 5000
+        except (TypeError, ValueError):
+            amount = 5000
+        if amount > 0 and float(student.balance) >= amount:
+            student.balance = float(student.balance) - amount
+            student.paid = True
+            student.save()
+            Payment.objects.create(student=student, amount=amount)
+            return redirect('subjects')
+        else:
+            error = "Баланс жетишсиз" if amount > 0 else "Сумманы туура киргизиңиз"
 
     return render(request, 'testapp/payment.html', {
         'student': student,
-        'balance': 12500,
-        'amount': 5000
+        'balance': student.balance,
+        'amount': 5000,
+        'error': error
     })
+
+
+def topup_balance(request):
+    """Пополнить баланс — AJAX"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    student_id = request.session.get('student_id')
+    if not student_id:
+        return JsonResponse({'error': 'Сессия истекла'}, status=401)
+    student = Student.objects.filter(id=student_id).first()
+    if not student:
+        return JsonResponse({'error': 'Студент не найден'}, status=404)
+    try:
+        amount = float(request.POST.get('amount', 0))
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'Введите число'}, status=400)
+    if amount <= 0:
+        return JsonResponse({'error': 'Сумма должна быть больше 0'}, status=400)
+    student.balance = float(student.balance) + amount
+    student.save()
+    return JsonResponse({'balance': float(student.balance), 'status': 'ok'})
+
 
 # -------------------------------
 # 3️⃣ SUBJECTS
@@ -352,6 +588,84 @@ def results_view(request):
     student = Student.objects.get(id=student_id)
 
     return render(request, 'testapp/results.html', {'student': student})
+
+
+# -------------------------------
+# ORT СУРООЛОРДУ БАШКАРУУ
+# -------------------------------
+def manage_questions(request):
+    """ОРТ тест суроолорун түзүү, өзгөртүү, өчүрүү"""
+    subject_names = [
+        "Кыргыз тили", "Кыргыз адабияты", "Алгебра", "Геометрия",
+        "Орус тили", "Орус адабияты", "История", "Англис тили",
+    ]
+    for name in subject_names:
+        Subject.objects.get_or_create(name=name)
+    subjects = Subject.objects.all().order_by('name')
+    subject_id = request.GET.get('subject')
+    questions = []
+    current_subject = None
+    if subject_id:
+        current_subject = Subject.objects.filter(id=subject_id).first()
+        if current_subject:
+            questions = Question.objects.filter(subject=current_subject).order_by('id')
+    return render(request, 'testapp/manage_questions.html', {
+        'subjects': subjects,
+        'questions': questions,
+        'current_subject': current_subject,
+    })
+
+
+def question_add(request):
+    """Жаңы суроо кошуу"""
+    if request.method != 'POST':
+        return redirect('manage_questions')
+    subject_id = request.POST.get('subject_id')
+    text = request.POST.get('text', '').strip()
+    option_a = request.POST.get('option_a', '').strip()
+    option_b = request.POST.get('option_b', '').strip()
+    option_c = request.POST.get('option_c', '').strip()
+    option_d = request.POST.get('option_d', '').strip()
+    correct = (request.POST.get('correct_answer', 'A') or 'A').upper()[:1]
+    if correct not in 'ABCD':
+        correct = 'A'
+    if not subject_id or not text:
+        return redirect('manage_questions')
+    subject = get_object_or_404(Subject, id=subject_id)
+    Question.objects.create(
+        subject=subject,
+        text=text,
+        option_a=option_a or '-',
+        option_b=option_b or '-',
+        option_c=option_c or '-',
+        option_d=option_d or '-',
+        correct_answer=correct,
+    )
+    return redirect(reverse('manage_questions') + f'?subject={subject_id}')
+
+
+def question_edit(request, pk):
+    """Суроону өзгөртүү"""
+    q = get_object_or_404(Question, pk=pk)
+    if request.method == 'POST':
+        q.text = request.POST.get('text', q.text).strip()
+        q.option_a = request.POST.get('option_a', q.option_a).strip() or '-'
+        q.option_b = request.POST.get('option_b', q.option_b).strip() or '-'
+        q.option_c = request.POST.get('option_c', q.option_c).strip() or '-'
+        q.option_d = request.POST.get('option_d', q.option_d).strip() or '-'
+        correct = (request.POST.get('correct_answer', q.correct_answer) or 'A').upper()[:1]
+        q.correct_answer = correct if correct in 'ABCD' else 'A'
+        q.save()
+        return redirect(reverse('manage_questions') + f'?subject={q.subject_id}')
+    return render(request, 'testapp/question_edit.html', {'question': q})
+
+
+def question_delete(request, pk):
+    """Суроону өчүрүү"""
+    q = get_object_or_404(Question, pk=pk)
+    subject_id = q.subject_id
+    q.delete()
+    return redirect(reverse('manage_questions') + f'?subject={subject_id}')
 
 
 # -------------------------------

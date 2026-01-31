@@ -1,6 +1,5 @@
 from django.db import models
 
-
 class Book(models.Model):
     title = models.CharField(max_length=100)
     author = models.CharField(max_length=50)
@@ -11,7 +10,7 @@ class Book(models.Model):
 
 
 class Student(models.Model):
-    username = models.CharField(max_length=100, unique=True)
+    username = models.CharField(max_length=150, unique=True)
     password = models.CharField(max_length=100)
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
@@ -19,12 +18,13 @@ class Student(models.Model):
     school = models.CharField(max_length=200)
     grade = models.CharField(max_length=20)
     phone = models.CharField(max_length=20)
-    oblast = models.CharField(max_length=50)
-    rayon = models.CharField(max_length=50)
-    ayyl = models.CharField(max_length=50)
+    oblast = models.CharField(max_length=50)  # область
+    rayon = models.CharField(max_length=50)  # район
+    ayyl = models.CharField(max_length=50)  # айыл
     paid = models.BooleanField(default=False)
     score = models.IntegerField(default=0)
-    email = models.EmailField(max_length=100, blank=True, null=True)
+    email = models.EmailField(max_length=100, blank=True, null=True)  # кошумча талаа
+    balance = models.DecimalField(max_digits=12, decimal_places=2, default=12500)  # виртуалдуу валюта (сом)
 
     def __str__(self):
         return f"{self.last_name} {self.first_name}"
@@ -38,17 +38,17 @@ class Subject(models.Model):
 
 
 class Question(models.Model):
-    text = models.CharField(max_length=255)
-    subject = models.CharField(max_length=100)
-    correct_answer = models.CharField(max_length=255)
-    option1 = models.CharField(max_length=255)
-    option2 = models.CharField(max_length=255)
-    option3 = models.CharField(max_length=255)
-    option4 = models.CharField(max_length=255)
-
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
+    text = models.TextField()
+    option_a = models.CharField(max_length=255)
+    option_b = models.CharField(max_length=255)
+    option_c = models.CharField(max_length=255)
+    option_d = models.CharField(max_length=255)
+    correct_answer = models.CharField(max_length=1)  # 'A', 'B', 'C', 'D'
 
     def __str__(self):
-        return self.text
+        return f"{self.subject.name}: {self.text[:50]}..."
+
 
 
 class AnswerOption(models.Model):
@@ -56,7 +56,7 @@ class AnswerOption(models.Model):
     label = models.CharField(max_length=1)  # A, B, C, D
     text = models.CharField(max_length=255)
 
-    def __str__(self):
+    def _str_(self):
         return f"{self.label}: {self.text}"
 
 
@@ -66,4 +66,4 @@ class Payment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.student} - {self.amount}"
+        return f"Payment {self.id} - {self.student} - {self.amount}"

@@ -17,9 +17,8 @@ class StudentAdmin(admin.ModelAdmin):
 class PaymentAdmin(admin.ModelAdmin):
     list_display = ('id', 'student', 'amount', 'created_at')
     list_filter = ('created_at', 'student')
-    search_fields = ('student__name',)  # эгер Student моделинде name талаасы болсо
+    search_fields = ('student__first_name', 'student__last_name')  # Student моделиндеги талаалар
     ordering = ('-created_at',)
-
 
 # -----------------
 # SUBJECT ADMIN
@@ -35,12 +34,11 @@ class SubjectAdmin(admin.ModelAdmin):
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
     list_display = (
-        'id', 'subject', 'short_text', 'correct_answer',
-        'option1', 'option2', 'option3', 'option4'
+        'id', 'subject', 'text', 'correct_answer',
+        'option_a', 'option_b', 'option_c', 'option_d'
     )
     list_filter = ('subject',)
     search_fields = ('text',)
-    ordering = ('subject',)
 
     def short_text(self, obj):
         return obj.text[:50] + "..."
