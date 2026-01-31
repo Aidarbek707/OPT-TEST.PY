@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <title>Демо Банк | Төлөм</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        body {
+            background: url('https://images.unsplash.com/photo-1605902711622-cfb43c4433a6?auto=format&fit=crop&w=1350&q=80') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .overlay {
+            position: fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background: rgba(15, 76, 129, 0.7);
+            z-index: 0;
+        }
+
+        .bank-card {
+            position: relative;
+            z-index: 1;
+            width: 90%;
+            max-width: 800px;
+            height: 90%;
+            background: #fff;
+            border-radius: 30px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        .bank-logo {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Bank_icon.svg/1024px-Bank_icon.svg.png') no-repeat center center;
+            background-size: contain;
+        }
+
+        h2 {
+            color: #0f4c81;
+            font-size: 42px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .demo {
+            font-size: 18px;
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .info-box {
+            background: #f2f6fb;
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        .info-box p {
+            margin: 12px 0;
+        }
+
+        label {
+            font-size: 18px;
+            margin-top: 15px;
+            display: block;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #ccc;
+            margin-top: 6px;
+            font-size: 16px;
+        }
+
+        .row {
+            display: flex;
+            gap: 20px;
+        }
+
+        button {
+            margin-top: 40px;
+            width: 100%;
+            padding: 20px;
+            background: #1e90ff;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #0f6fd8;
+        }
+
+        .secure {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 16px;
+            color: #444;
+        }
+
+        .features {
+            margin-top: 25px;
+            background: #e0f0ff;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 16px;
+            text-align: left;
+        }
+
+        .features ul {
+            margin: 10px 0 0 20px;
+        }
+
+        @media screen and (max-width: 768px) {
+            .bank-card { padding: 30px; }
+            h2 { font-size: 36px; }
+            .info-box { font-size: 18px; padding: 20px; }
+            label { font-size: 16px; }
+            input { font-size: 15px; padding: 14px; }
+            button { font-size: 20px; padding: 18px; }
+            .features { font-size: 14px; padding: 15px; }
+        }
+
+        @media screen and (max-width: 480px) {
+            .bank-card { padding: 20px; }
+            h2 { font-size: 30px; }
+            .info-box { font-size: 16px; padding: 15px; }
+            label { font-size: 14px; }
+            input { font-size: 14px; padding: 12px; }
+            button { font-size: 18px; padding: 16px; }
+            .features { font-size: 13px; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="bank-card">
+        <div class="bank-logo"></div>
+        <h2>🏦 Демо Банк</h2>
+        <div class="demo">Бул — демонстрациялык банктык төлөм</div>
+
+        <div class="info-box">
+            <p>👤 Колдонуучу: <strong>{{ student.username }}</strong></p>
+            <p>💰 Баланс: <strong>{{ balance }} сом</strong></p>
+        </div>
+
+        <!-- Форма -->
+        <form method="post" action="{% url 'payment' %}">
+            {% csrf_token %}
+            <label>Карта номери</label>
+            <input type="text" placeholder="#### #### #### ####" required>
+
+            <div class="row">
+                <div style="flex:1;">
+                    <label>MM / YY</label>
+                    <input type="text" placeholder="MM/YY" required>
+                </div>
+                <div style="flex:1;">
+                    <label>CVV</label>
+                    <input type="password" placeholder="***" required>
+                </div>
+            </div>
+
+            <label>Төлөм суммасы</label>
+            <input type="number" name="amount" placeholder="Сумманы киргизиңиз" min="1" required>
+
+            <button type="submit">✅ Төлөдүм</button>
+        </form>
+
+        <!-- Функциялар -->
+        <div class="features">
+            <p>💡 Демо банктагы функциялар:</p>
+            <ul>
+                <li>Баланс көрсөтүү</li>
+                <li>Төлөм суммасын киргизүү жана ырастоо</li>
+                <li>Коопсуздук SSL (демо)</li>
+                <li>Карточка маалыматтарын киргизүү (демо)</li>
+            </ul>
+        </div>
+
+        <div class="secure">
+            🔒 Коопсуз төлөм · SSL корголгон (ДЕМО)
+        </div>
+    </div>
+</body>
+</html>

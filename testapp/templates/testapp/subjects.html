@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <title>OPT Предмет тандоо</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0f4c81, #1e90ff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 90%;
+            max-width: 900px;
+            padding: 40px;
+            border-radius: 25px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+        }
+
+        /* Чоң баш тема */
+        .main-title {
+            text-align: center;
+            font-size: 44px;
+            font-weight: bold;
+            color: #0f4c81;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 20px;
+            color: #555;
+            margin-bottom: 35px;
+        }
+
+        /* Сабактар grid */
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        /* Карточка */
+        .subject-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 18px;
+            padding: 22px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .subject-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+        }
+
+        .subject-card input {
+            display: none;
+        }
+
+        .subject-card.checked {
+            border-color: #1e90ff;
+            background: #e8f3ff;
+        }
+
+        .subject-title {
+            font-size: 19px;
+            font-weight: bold;
+            color: #0f4c81;
+        }
+
+        .subject-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            margin-top: 40px;
+            width: 100%;
+            padding: 20px;
+            font-size: 22px;
+            font-weight: bold;
+            background: #1e90ff;
+            color: #fff;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #0f6fd8;
+        }
+
+        .hint {
+            margin-top: 25px;
+            text-align: center;
+            font-size: 16px;
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            .main-title { font-size: 32px; }
+            .subtitle { font-size: 16px; }
+            button { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="main-title">📘 OPT Предмет тандоо</div>
+    <div class="subtitle">4 предметти тандап тест тапшырыңыз</div>
+
+    <form method="post" action="{% url 'subjects' %}">
+        {% csrf_token %}
+
+        <div class="subjects-grid">
+            {% for s in subjects %}
+                <label class="subject-card">
+                    <div class="subject-icon">📚</div>
+                    <div class="subject-title">{{ s }}</div>
+                    <input type="checkbox" name="selected_subjects" value="{{ s }}" class="subject-checkbox">
+                </label>
+            {% endfor %}
+        </div>
+
+        <button type="submit">✅ Тандалган предметтерди ырастоо</button>
+    </form>
+
+    <div class="hint">
+        ℹ️ Максимум <strong>4 предмет</strong> гана тандаса болот
+    </div>
+</div>
+
+<script>
+    const cards = document.querySelectorAll('.subject-card');
+    const checkboxes = document.querySelectorAll('.subject-checkbox');
+
+    cards.forEach(card => {
+        card.addEventListener('click', function() {
+            const checkbox = this.querySelector('input');
+
+            if (!checkbox.checked) {
+                const checkedCount = document.querySelectorAll('.subject-checkbox:checked').length;
+                if (checkedCount >= 4) {
+                    alert('❌ Максимум 4 предмет тандаса болот!');
+                    return;
+                }
+            }
+
+            checkbox.checked = !checkbox.checked;
+            this.classList.toggle('checked', checkbox.checked);
+        });
+    });
+</script>
+
+</body>
+</html>

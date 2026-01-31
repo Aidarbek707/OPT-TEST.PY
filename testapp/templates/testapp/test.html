@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ОРТ Онлайн Тестирлөө | {{ subject.name }}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .timer {
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: #fff3cd;
+            padding: 10px 20px;
+            border-radius: 10px;
+            color: #856404;
+        }
+        .question-box {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 5px solid #0d6efd;
+        }
+        .form-check-label {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .form-check-input {
+            display: none;
+        }
+        .form-check-input:checked + .form-check-label {
+            background: #e7f1ff;
+            border-color: #0d6efd;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>{{ subject.name }}</h3>
+        <div class="timer" id="timer">⏱ 60:00</div>
+    </div>
+
+    <form method="POST" id="testForm">
+        {% csrf_token %}
+
+        {% for q in questions %}
+        <div class="question-box">
+            <p class="fw-bold">{{ forloop.counter }}. {{ q.text }}</p>
+
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q{{ q.id }}a" value="a" required>
+                <label class="form-check-label" for="q{{ q.id }}a">A) {{ q.option_a }}</label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q{{ q.id }}b" value="b">
+                <label class="form-check-label" for="q{{ q.id }}b">B) {{ q.option_b }}</label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q{{ q.id }}c" value="c">
+                <label class="form-check-label" for="q{{ q.id }}c">C) {{ q.option_c }}</label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q{{ q.id }}d" value="d">
+                <label class="form-check-label" for="q{{ q.id }}d">D) {{ q.option_d }}</label>
+            </div>
+        </div>
+        {% empty %}
+        <div class="alert alert-warning">Бул предмет боюнча суроолор жок</div>
+        {% endfor %}
+
+        <div class="text-center my-4">
+            <button type="submit" class="btn btn-success btn-lg">
+                Жоопторду жөнөтүү
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // ⏱ ОРТ Таймер (60 минута)
+    let time = 60 * 60;
+    const timerEl = document.getElementById("timer");
+    const form = document.getElementById("testForm");
+
+    setInterval(() => {
+        let min = Math.floor(time / 60);
+        let sec = time % 60;
+        timerEl.innerHTML = `⏱ ${min}:${sec < 10 ? '0'+sec : sec}`;
+        time--;
+
+        if (time < 0) {
+            alert("Убакыт бүттү! Жооптор автоматтык жөнөтүлдү.");
+            form.submit();
+        }
+    }, 1000);
+</script>
+
+</body>
+</html>
