@@ -78,16 +78,13 @@ def api_payment(request):
     """
     Төлөм API: студент төлөгөндө баланс азайтылат.
     Request: { "student_id": int, "amount": decimal }
-    Response: options блогу, виртуалдуу валюта, жаңы баланс
+    Response: виртуалдуу валюта жана жаңы баланс
     """
     student_id = request.data.get('student_id')
     amount = request.data.get('amount')
 
     if not student_id:
-        return Response(
-            {"error": "student_id жиберилген жок"},
-            status=400
-        )
+        return Response({"error": "student_id жиберилген жок"}, status=400)
 
     try:
         amount = float(amount) if amount is not None else 5000
@@ -95,10 +92,7 @@ def api_payment(request):
         amount = 5000
 
     if amount <= 0:
-        return Response(
-            {"error": "Сумма оң сан болушу керек"},
-            status=400
-        )
+        return Response({"error": "Сумма оң сан болушу керек"}, status=400)
 
     student = get_object_or_404(Student, id=student_id)
 
@@ -127,7 +121,13 @@ def api_payment(request):
     student.paid = True
     student.save()
 
-    Payment.objects.create(student=student, amount=amount)
+    # Payment жазуу
+    Payment.objects.create(
+        student=student,
+        amount=amount,
+        school_name=student.school_name,
+        payer_name=f"{student.first_name} {student.last_name}"
+    )
 
     return Response({
         "status": "ok",

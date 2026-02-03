@@ -39,11 +39,7 @@ class QuestionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Question
-        fields = [
-            'id', 'text', 'subject', 'correct_answer',
-            'option1', 'option2', 'option3', 'option4',
-            'score'
-        ]
+        fields = ['id', 'text', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_answer', 'score']
 
     def get_score(self, obj):
         return 42

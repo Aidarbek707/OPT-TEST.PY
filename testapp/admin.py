@@ -15,10 +15,11 @@ class StudentAdmin(admin.ModelAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ('id', 'student', 'amount', 'created_at')
-    list_filter = ('created_at', 'student')
-    search_fields = ('student__first_name', 'student__last_name')  # Student моделиндеги талаалар
-    ordering = ('-created_at',)
+    list_display = ('id', 'student_name', 'amount', 'school_name', 'payer_name', 'transferred_at')
+    list_filter = ('school_name', 'transferred_at')
+    search_fields = ('student_name', 'payer_name', 'school_name')
+    ordering = ('-transferred_at',)
+
 
 # -----------------
 # SUBJECT ADMIN

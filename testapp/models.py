@@ -38,13 +38,14 @@ class Subject(models.Model):
 
 
 class Question(models.Model):
-    subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
-    text = models.TextField()
-    option_a = models.CharField(max_length=255)
-    option_b = models.CharField(max_length=255)
-    option_c = models.CharField(max_length=255)
-    option_d = models.CharField(max_length=255)
-    correct_answer = models.CharField(max_length=1)  # 'A', 'B', 'C', 'D'
+    subject = models.ForeignKey('Subject', on_delete=models.CASCADE)
+
+    text = models.CharField(max_length=500)
+    option_a = models.CharField(max_length=200)
+    option_b = models.CharField(max_length=200)
+    option_c = models.CharField(max_length=200)
+    option_d = models.CharField(max_length=200)
+    correct_answer = models.CharField(max_length=1)
 
     def __str__(self):
         return f"{self.subject.name}: {self.text[:50]}..."
@@ -61,9 +62,16 @@ class AnswerOption(models.Model):
 
 
 class Payment(models.Model):
-    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)  # студентке шилтеме
     amount = models.DecimalField(max_digits=10, decimal_places=2)
-    created_at = models.DateTimeField(auto_now_add=True)
+    school_name = models.CharField(max_length=255)
+    payer_name = models.CharField(max_length=255)
+    transferred_at = models.DateTimeField(auto_now_add=True)
+
+    def student_name(self):
+        return f"{self.student.first_name} {self.student.last_name}"
 
     def __str__(self):
-        return f"Payment {self.id} - {self.student} - {self.amount}"
+        return f"Payment {self.id} - {self.student_name()} - {self.amount}"
+
+
